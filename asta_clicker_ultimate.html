@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Asta: Rise of Anti-Magic - Ultimate Slash</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    background: url('https://i.imgur.com/1Xw8vM6.jpg') no-repeat center center fixed;
+    background-size: cover;
+    text-align: center;
+    color: white;
+    overflow-x: hidden;
+  }
+  #asta {
+    width: 200px;
+    cursor: pointer;
+    position: relative;
+    z-index: 2;
+    transition: transform 0.1s;
+  }
+  #energy {
+    font-size: 28px;
+    margin: 20px;
+    text-shadow: 2px 2px 5px black;
+  }
+  #combo {
+    font-size: 22px;
+    color: lime;
+    margin: 10px;
+    text-shadow: 1px 1px 3px black;
+  }
+  .upgrade {
+    margin: 10px;
+    padding: 10px 20px;
+    background: #222;
+    border: 2px solid gold;
+    cursor: pointer;
+    display: inline-block;
+    font-size: 16px;
+    border-radius: 10px;
+    transition: transform 0.2s;
+  }
+  .upgrade:hover { transform: scale(1.1); }
+  #effectCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+</style>
+</head>
+<body>
+<h1>Asta: Rise of Anti-Magic - Ultimate Slash</h1>
+<div id="energy">Anti-Magic Energy: 0</div>
+<div id="combo">Combo x1</div>
+<div style="position: relative;">
+  <img id="asta" src="https://i.imgur.com/5ZxE8nM.png" alt="Asta">
+  <canvas id="effectCanvas"></canvas>
+</div>
+
+<div>
+  <div class="upgrade" onclick="buyUpgrade('sword')">Demon-Slayer Sword (+1 per click) - Cost: 50</div>
+  <div class="upgrade" onclick="buyUpgrade('dweller')">Demon-Dweller Sword (+5 per click) - Cost: 200</div>
+  <div class="upgrade" onclick="buyUpgrade('blackForm')">Black Asta Form (+20 per click) - Cost: 1000</div>
+  <div class="upgrade" onclick="buyUpgrade('demonUnion')">Demon Union (+100 per click) - Cost: 5000</div>
+  <div class="upgrade" onclick="buyUpgrade('demonGod')">Demon God Asta (+500 per click) - Cost: 50000</div>
+</div>
+
+<audio id="music" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3" loop autoplay></audio>
+
+<script>
+let energy = parseInt(localStorage.getItem('energy')) || 0;
+let clickPower = parseInt(localStorage.getItem('clickPower')) || 1;
+
+let combo = 1;
+let lastClick = 0;
+const comboTimeout = 1500;
+
+const canvas = document.getElementById('effectCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+function updateEnergy() {
+  document.getElementById('energy').innerText = 'Anti-Magic Energy: ' + energy;
+  document.getElementById('combo').innerText = 'Combo x' + combo;
+}
+
+function saveProgress() {
+  localStorage.setItem('energy', energy);
+  localStorage.setItem('clickPower', clickPower);
+}
+
+const upgrades = {
+  sword: {cost: 50, power: 1},
+  dweller: {cost: 200, power: 5},
+  blackForm: {cost: 1000, power: 20},
+  demonUnion: {cost: 5000, power: 100},
+  demonGod: {cost: 50000, power: 500}
+};
+
+function buyUpgrade(name) {
+  if(energy >= upgrades[name].cost){
+    energy -= upgrades[name].cost;
+    clickPower += upgrades[name].power;
+    upgrades[name].cost = Math.floor(upgrades[name].cost * 2.5);
+    document.querySelectorAll('.upgrade').forEach(div => {
+      if(div.innerText.includes(name.replace(/([A-Z])/g,' $1').trim())){
+        div.innerText = div.innerText.split('-')[0].trim() + ` - Cost: ${upgrades[name].cost}`;
+      }
+    });
+    updateEnergy();
+    saveProgress();
+    playAttackEffect(true);
+  } else {
+    alert('Not enough Anti-Magic Energy!');
+  }
+}
+
+function playAttackEffect(ultimate=false){
+  let particles = [];
+  let centerX = window.innerWidth/2;
+  let centerY = 200;
+  let size = 6 * combo;
+  let color = 'lime';
+
+  // Ultimate Slash x10
+  if(combo >=10) size *= 2;
+  // Ultimate Slash x20
+  if(combo >=20) size *= 3;
+
+  for(let i=0;i<30;i++){
+    particles.push({
+      x:centerX,
+      y:centerY,
+      dx:(Math.random()-0.5)*8*combo,
+      dy:(Math.random()-0.5)*8*combo,
+      alpha:1,
+      color:color,
+      radius:size
+    });
+  }
+
+  function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p=>{
+      p.x+=p.dx;
+      p.y+=p.dy;
+      p.alpha-=0.03;
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = p.alpha;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.radius,0,Math.PI*2);
+      ctx.fill();
+    });
+    ctx.globalAlpha=1;
+    particles = particles.filter(p=>p.alpha>0);
+    if(particles.length>0) requestAnimationFrame(animate);
+  }
+  animate();
+
+  // Screen shake for ultimate
+  if(combo>=20){
+    let pos=0;
+    let shake = setInterval(()=>{
+      document.body.style.marginLeft=(pos%2===0?'-10px':'10px');
+      pos++;
+      if(pos>6) { clearInterval(shake); document.body.style.marginLeft='0px';}
+    },50);
+  }
+}
+
+document.getElementById('asta').addEventListener('click',()=>{
+  const now = Date.now();
+  if(now - lastClick <= comboTimeout){
+    combo++;
+  } else {
+    combo = 1;
+  }
+  lastClick = now;
+
+  energy += clickPower * combo;
+  document.getElementById('asta').style.transform='scale(1.2)';
+  setTimeout(()=>{document.getElementById('asta').style.transform='scale(1)';},100);
+  updateEnergy();
+  saveProgress();
+  playAttackEffect();
+});
+
+updateEnergy();
+</script>
+</body>
+</html>
